@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Steep — a tea timer</title>
+<meta name="description" content="A simple tea steeping timer." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14231c;
+    --card: #1f3328;
+    --card-hi: #29402f;
+    --copper: #c6743b;
+    --copper-dim: #8a5530;
+    --cream: #f4efe6;
+    --muted: #9cab9f;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding: 24px;
+  }
+  .app{
+    width:100%;
+    max-width: 420px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 40px;
+    margin: 0 0 28px;
+    letter-spacing: -0.01em;
+  }
+  .chips{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content:center;
+    margin-bottom: 32px;
+  }
+  .chip{
+    border: 1px solid var(--card-hi);
+    background: var(--card);
+    color: var(--cream);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .chip:hover{ border-color: var(--copper-dim); }
+  .chip.active{
+    background: var(--copper);
+    border-color: var(--copper);
+    color: #1a1310;
+    font-weight: 600;
+  }
+  .ring-wrap{
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin: 0 auto 32px;
+  }
+  svg{ transform: rotate(-90deg); }
+  .ring-bg{
+    fill: none;
+    stroke: var(--card);
+    stroke-width: 10;
+  }
+  .ring-fg{
+    fill: none;
+    stroke: var(--copper);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear, stroke 1s linear;
+  }
+  .time{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    font-family: 'Fraunces', serif;
+  }
+  .time .clock{
+    font-size: 48px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time .label{
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .controls{
+    display:flex;
+    gap: 12px;
+    justify-content:center;
+  }
+  button.action{
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  button.action:active{ transform: scale(0.97); }
+  #startPause{
+    background: var(--copper);
+    color: #1a1310;
+  }
+  #reset{
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid var(--card-hi);
+  }
+  #reset:hover{ border-color: var(--copper-dim); }
+  .done-msg{
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--copper);
+    min-height: 20px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .ring-fg{ transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="eyebrow">Steep</div>
+    <h1>Let it steep</h1>
+
+    <div class="chips" id="chips">
+      <button class="chip" data-mins="2" data-name="White tea">White · 2m</button>
+      <button class="chip active" data-mins="3" data-name="Green tea">Green · 3m</button>
+      <button class="chip" data-mins="4" data-name="Oolong">Oolong · 4m</button>
+      <button class="chip" data-mins="5" data-name="Black tea">Black · 5m</button>
+      <button class="chip" data-mins="6" data-name="Herbal">Herbal · 6m</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg width="260" height="260" viewBox="0 0 260 260">
+        <circle class="ring-bg" cx="130" cy="130" r="115"></circle>
+        <circle class="ring-fg" id="ringFg" cx="130" cy="130" r="115"></circle>
+      </svg>
+      <div class="time">
+        <div class="clock" id="clock">3:00</div>
+        <div class="label" id="teaLabel">Green tea</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="action" id="startPause">Start steeping</button>
+      <button class="action" id="reset">Reset</button>
+    </div>
+
+    <div class="done-msg" id="doneMsg"></div>
+  </div>
+
+<script>
+  const chips = document.querySelectorAll('.chip');
+  const clockEl = document.getElementById('clock');
+  const teaLabelEl = document.getElementById('teaLabel');
+  const ringFg = document.getElementById('ringFg');
+  const startPauseBtn = document.getElementById('startPause');
+  const resetBtn = document.getElementById('reset');
+  const doneMsg = document.getElementById('doneMsg');
+
+  const RADIUS = 115;
+  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+  ringFg.style.strokeDasharray = CIRCUMFERENCE;
+  ringFg.style.strokeDashoffset = 0;
+
+  // pale -> deep copper as the tea "steeps"
+  const paleColor = [230, 210, 180];
+  const deepColor = [140, 60, 20];
+
+  let totalSeconds = 3 * 60;
+  let remaining = totalSeconds;
+  let timerId = null;
+  let running = false;
+
+  function lerp(a, b, t){ return a + (b - a) * t; }
+
+  function updateRing(){
+    const t = 1 - remaining / totalSeconds; // 0 -> 1 as time passes
+    const offset = CIRCUMFERENCE * (1 - t);
+    ringFg.style.strokeDashoffset = offset;
+
+    const r = Math.round(lerp(paleColor[0], deepColor[0], t));
+    const g = Math.round(lerp(paleColor[1], deepColor[1], t));
+    const b = Math.round(lerp(paleColor[2], deepColor[2], t));
+    ringFg.style.stroke = `rgb(${r}, ${g}, ${b})`;
+  }
+
+  function formatTime(s){
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  }
+
+  function render(){
+    clockEl.textContent = formatTime(remaining);
+    updateRing();
+  }
+
+  function selectTea(chip){
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    teaLabelEl.textContent = chip.dataset.name;
+    totalSeconds = parseInt(chip.dataset.mins, 10) * 60;
+    remaining = totalSeconds;
+    pause();
+    doneMsg.textContent = '';
+    render();
+  }
+
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => selectTea(chip));
+  });
+
+  function tick(){
+    remaining -= 1;
+    if (remaining <= 0){
+      remaining = 0;
+      render();
+      pause();
+      doneMsg.textContent = `${teaLabelEl.textContent} is ready.`;
+      return;
+    }
+    render();
+  }
+
+  function start(){
+    running = true;
+    startPauseBtn.textContent = 'Pause';
+    doneMsg.textContent = '';
+    timerId = setInterval(tick, 1000);
+  }
+
+  function pause(){
+    running = false;
+    startPauseBtn.textContent = 'Start steeping';
+    clearInterval(timerId);
+  }
+
+  startPauseBtn.addEventListener('click', () => {
+    if (running){ pause(); } else {
+      if (remaining <= 0){ remaining = totalSeconds; }
+      start();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    pause();
+    remaining = totalSeconds;
+    doneMsg.textContent = '';
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
